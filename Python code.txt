@@ -1,0 +1,55 @@
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+import numpy as np
+
+# Load dataset
+df = pd.read_excel("HMADRL_Urban_Traffic_Dataset_10000(1).xlsx")
+
+# Convert categorical columns
+categorical_cols = ['Intersection_ID', 'Agent_ID',
+                    'Current_Phase', 'Weather', 'Action_Taken']
+
+le_dict = {}
+
+for col in categorical_cols:
+    le = LabelEncoder()
+    df[col] = le.fit_transform(df[col])
+    le_dict[col] = le
+
+# Convert timestamp
+df['Timestamp'] = pd.to_datetime(df['Timestamp'])
+df['Hour'] = df['Timestamp'].dt.hour
+df['Day'] = df['Timestamp'].dt.day
+df.drop('Timestamp', axis=1, inplace=True)
+
+# Features and target
+X = df.drop('Throughput', axis=1)
+y = df['Throughput']
+
+# Train-test split
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# Model
+model = RandomForestRegressor(
+    n_estimators=200,
+    random_state=42
+)
+
+model.fit(X_train, y_train)
+
+# Prediction
+y_pred = model.predict(X_test)
+
+# Evaluation
+mae = mean_absolute_error(y_test, y_pred)
+rmse = np.sqrt(mean_squared_error(y_test, y_pred))
+r2 = r2_score(y_test, y_pred)
+
+print("MAE :", mae)
+print("RMSE:", rmse)
+print("R²  :", r2)
